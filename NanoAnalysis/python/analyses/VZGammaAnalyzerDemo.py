@@ -240,10 +240,12 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
     #=================
     def IsInSignalRegion(self, studyPlot):
 
-        # Number of Jets before Lepton Cut
+        # Number of Jets before Lepton Cuts
         self.hEvent.fill1D("nJet_BeforeLepCut_RECO", "nJet_BeforeLepCut_RECO; N_{j};", 15, -0.5, 14.5, len(self.Jets), self.weight)
-        # Number of Leptons before Lepton Cut
+        # Number of Leptons before Lepton Cuts
         self.hEvent.fill1D("nLepton_BeforeLepCut_RECO", "nLepton_BeforeLepCut_RECO; N_{l};", 15, -0.5, 14.5, len(self.Leptons), self.weight)
+        # Number of Photons before Lepton Cuts
+        self.hEvent.fill1D("nPhotons_BeforeLepCut_RECO", "nPhotons_BeforeLepCut_RECO; N_{#gamma};", 15, -0.5, 14.5, len(self.Photons), self.weight)
 
         # -- TRIGGER -- #
         if not self.event.HLT_passZZ4l: return False
@@ -261,9 +263,9 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
         self.KinCutLeptons = self.leptonKinCut(self.ZCandLeptons, "Region")
         if len(self.KinCutLeptons) != 2: return False
         self.fillCutFlow("SR","LeptonNumKin")
-        # Number of Jets after Lepton Cut
+        # Number of Jets after Lepton Cuts
         self.hEvent.fill1D("nJet_AfterLepCut_RECO", "nJet_AfterLepCut_RECO; N_{j};", 15, -0.5, 14.5, len(self.Jets), self.weight)
-        # Number of Leptons after Lepton Cut
+        # Number of Leptons after Lepton Cuts
         self.hEvent.fill1D("nLepton_AfterLepCut_RECO", "nLepton_AfterLepCut_RECO; N_{l};", 15, -0.5, 14.5, len(self.KinCutLeptons), self.weight)
         
         # -- PHOTONS -- #
@@ -294,10 +296,9 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
         if len(self.TruePhotons) == 0 or len(self.TrueJets) < 2: return False
         self.fillCutFlow("SR","PhotonJetIso")
 
-
         # Region Classification
         self.ZmassThreshold = 80.0      # (Loose: 80, Tight: 85)
-        self.IdPass, self.GoodPhotons, self.BadPhotons = self.getGoodPhotons(self.TruePhotons, IdType="MVA_wp90")
+        self.IdPass, self.GoodPhotons, self.BadPhotons = self.getGoodPhotons(self.TruePhotons, IdType="Loose")
         
         region = "None"
         leadingPhoton = None
@@ -322,13 +323,14 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
         for ph in self.GoodPhotons:
             self.hEvent.fill1D("Pt_Photon_PostPhCut_RECO","Pt_Photon_PostPhCut_RECO;#pt_{T}^{#gamma};# photons", 50, 0., 150., ph.pt, self.weight)
 
-        
         #self.IsoPhotons = self.photonIsolationCut(self.GoodPhotons, self.KinCutLeptons, self.Jets)
         #if len(self.IsoPhotons) == 0: return False
         #self.fillCutFlow("SR","PhotonIso")
 
-        # Number of Jets after Photon Cut
-            self.hEvent.fill1D("nJet_AfterPhotonCut_RECO", "nJet_AfterPhotonCut_RECO; N_{j};", 15, -0.5, 14.5, len(self.Jets), self.weight)
+        # Number of Photons after Photon Cuts
+        self.hEvent.fill1D("nPhotons_AfterJetCut_RECO", "nPhotons_AfterJetCut_RECO; N_{#gamma};", 15, -0.5, 14.5, len(self.GoodPhotons), self.weight)
+        # Number of Jets after Photon Cuts
+        self.hEvent.fill1D("nJet_AfterPhotonCut_RECO", "nJet_AfterPhotonCut_RECO; N_{j};", 15, -0.5, 14.5, len(self.Jets), self.weight)
 
         # -- JETS -- #
         for j in self.Jets:
@@ -353,7 +355,7 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
         if len(self.VCandJets) != 2: return False
         self.fillCutFlow(region,"JetVCand")
 
-        # Number of Jets after Jet Cut
+        # Number of Jets after Jet Cuts
         self.hEvent.fill1D("nJet_AfterJetCut_RECO", "nJet_AfterJetCut_RECO; N_{j};", 15, -0.5, 14.5, len(self.VCandJets), self.weight)
 
         # Blinding on data if event in SR (TO EDIT)
@@ -387,20 +389,23 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
         pt_Zgamma   = p4_Zgamma.Pt()
         pt_VZgamma  = p4_VZgamma.Pt()
 
+        # MVA-ID Leading Photon
+        mva_id = leadingPhoton.mvaID
     
         target_regions = [region] 
         if region == "SR" and getattr(self, 'passed_SD', False):
             target_regions.append("SR_isSD")
 
         for reg in target_regions:
+
             # --- PT DISTRIBUTIONS ---
             self.hEvent.fill1D(f"Pt_LeadingPhoton_{reg}_RECO", f"Pt_LeadingPhoton_{reg}_RECO;p_{{T}}^{{#gamma}} [GeV];Events", 60, 0., 180., pt_gamma, self.weight)
-            self.hEvent.fill1D(f"Pt_ZCand_{reg}_RECO", f"Pt_ZCand_{reg}_RECO;p_{{T}}^{{Z}} [GeV];Events", 100, 0., 500., pt_Z, self.weight)
-            self.hEvent.fill1D(f"Pt_VCand_{reg}_RECO", f"Pt_VCand_{reg}_RECO;p_{{T}}^{{V}} [GeV];Events", 100, 0., 500., pt_V, self.weight)
-            self.hEvent.fill1D(f"Pt_VZ_{reg}_RECO", f"Pt_VZ_{reg}_RECO;p_{{T}}^{{VZ}} [GeV];Events", 100, 0., 500., pt_VZ, self.weight)
-            self.hEvent.fill1D(f"Pt_Vgamma_{reg}_RECO", f"Pt_Vgamma_{reg}_RECO;p_{{T}}^{{V#gamma}} [GeV];Events", 100, 0., 500., pt_Vgamma, self.weight)
-            self.hEvent.fill1D(f"Pt_Zgamma_{reg}_RECO", f"Pt_Zgamma_{reg}_RECO;p_{{T}}^{{Z#gamma}} [GeV];Events", 100, 0., 500., pt_Zgamma, self.weight)
-            self.hEvent.fill1D(f"Pt_VZgamma_{reg}_RECO", f"Pt_VZgamma_{reg}_RECO;p_{{T}}^{{VZ#gamma}} [GeV];Events", 100, 0., 500., pt_VZgamma, self.weight)
+            self.hEvent.fill1D(f"Pt_ZCand_{reg}_RECO", f"Pt_ZCand_{reg}_RECO;p_{{T}}^{{Z}} [GeV];Events", 60, 0., 300., pt_Z, self.weight)
+            self.hEvent.fill1D(f"Pt_VCand_{reg}_RECO", f"Pt_VCand_{reg}_RECO;p_{{T}}^{{V}} [GeV];Events", 60, 0., 300., pt_V, self.weight)
+            self.hEvent.fill1D(f"Pt_VZCand_{reg}_RECO", f"Pt_VZCand_{reg}_RECO;p_{{T}}^{{VZ}} [GeV];Events", 60, 0., 300., pt_VZ, self.weight)
+            self.hEvent.fill1D(f"Pt_Vgamma_{reg}_RECO", f"Pt_Vgamma_{reg}_RECO;p_{{T}}^{{V#gamma}} [GeV];Events", 60, 0., 300., pt_Vgamma, self.weight)
+            self.hEvent.fill1D(f"Pt_Zgamma_{reg}_RECO", f"Pt_Zgamma_{reg}_RECO;p_{{T}}^{{Z#gamma}} [GeV];Events", 60, 0., 300., pt_Zgamma, self.weight)
+            self.hEvent.fill1D(f"Pt_VZgamma_{reg}_RECO", f"Pt_VZgamma_{reg}_RECO;p_{{T}}^{{VZ#gamma}} [GeV];Events", 60, 0., 300., pt_VZgamma, self.weight)
 
             # --- INVARIANT MASS DISTRIBUTIONS ---        
             # Invariant Mass of the ZCand (2l) after cuts
@@ -416,12 +421,17 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
             # 2D InvMass jj vs jjgamma
             self.hEvent.fill2D(f"InvMass_jj_jjgamma_{reg}_RECO", f"InvMass_jj_jjgamma_{reg}_RECO;m_{{jj}} [GeV];m_{{jj#gamma}} [GeV];Events", 36, 0., 180., 50, 0., 250., m_jj, m_jjgamma, self.weight)
             # Invariant Mass VZ
-            self.hEvent.fill1D(f"InvMass_VZCand_{reg}_RECO", f"InvMass_VZCand_{reg}_RECO;m_{{ll}} [GeV];Events", 100, 100., 1000., m_VZ, self.weight)
+            self.hEvent.fill1D(f"InvMass_VZCand_{reg}_RECO", f"InvMass_VZCand_{reg}_RECO;m_{{2l2j}} [GeV];Events", 60, 100., 700., m_VZ, self.weight)
+            #self.hEvent.fill1D(f"InvMass_VZCand_{reg}_RECO", f"InvMass_VZCand_{reg}_RECO;m_{{2l2j}} [GeV];Events", 100, 100., 1000., m_VZ, self.weight)
             # Invariant Mass 2j 2l Gamma
-            self.hEvent.fill1D(f"InvMass_VZgamma_{reg}_RECO", f"InvMass_VZgamma_{reg}_RECO;m_{{2l2j#gamma}} [GeV];Events", 150, 100., 1500., m_lljjgamma, self.weight)
-        
-        
+            self.hEvent.fill1D(f"InvMass_VZgamma_{reg}_RECO", f"InvMass_VZgamma_{reg}_RECO;m_{{2l2j#gamma}} [GeV];Events", 110, 100., 1200., m_lljjgamma, self.weight)
+            #self.hEvent.fill1D(f"InvMass_VZgamma_{reg}_RECO", f"InvMass_VZgamma_{reg}_RECO;m_{{2l2j#gamma}} [GeV];Events", 150, 100., 1500., m_lljjgamma, self.weight)
 
+            # --- PHOTON MVA-ID DISTRIBUTION ---
+            if abs(leadingPhoton.eta) < 1.442:
+                self.hEvent.fill1D(f"MVAid_LeadingPhoton_Barrel_{reg}_RECO", f"MVAid_LeadingPhoton_Barrel_{reg}_RECO;MVAid^{{#gamma}};Events", 41, -1.025, 1.025, mva_id, self.weight)
+            else:
+                self.hEvent.fill1D(f"MVAid_LeadingPhoton_Endcap_{reg}_RECO", f"MVAid_LeadingPhoton_Endcap_{reg}_RECO;MVAid^{{#gamma}};Events", 41, -1.025, 1.025, mva_id, self.weight)                
 
 
 
