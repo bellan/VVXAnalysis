@@ -296,10 +296,18 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
         if len(self.TruePhotons) == 0 or len(self.TrueJets) < 2: return False
         self.fillCutFlow("SR","PhotonJetIso")
 
+        # Number of Jets after Disambiguation Cut
+        self.hEvent.fill1D("nJet_AfterDisambigCut_RECO", "nJet_AfterDisambigCut_RECO; N_{j};", 15, -0.5, 14.5, len(self.TrueJets), self.weight)
+        # Number of Photons after Disambiguation Cut
+        self.hEvent.fill1D("nPhotons_AfterDisambigCut_RECO", "nPhotons_AfterDisambigCut_RECO; N_{j};", 15, -0.5, 14.5, len(self.TruePhotons), self.weight)
+
+        # Photons CutBased-Id after DisambiguationCut
+        self.hEvent.fill1D(f"CutBasedId_LeadingPhoton_RECO", f"CutBasedId_LeadingPhoton_RECO;CutBasedId_{{#gamma}};Events", 5, -0.5, 4.5, self.TruePhotons[0].cutBased, self.weight)        
+
         # Region Classification
         self.ZmassThreshold = 80.0      # (Loose: 80, Tight: 85)
-        self.IdPass, self.GoodPhotons, self.BadPhotons = self.getGoodPhotons(self.TruePhotons, IdType="Loose")
-        
+        self.IdPass, self.GoodPhotons, self.BadPhotons = self.getGoodPhotons(self.TruePhotons, "Loose")
+
         region = "None"
         leadingPhoton = None
 
@@ -328,9 +336,9 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
         #self.fillCutFlow("SR","PhotonIso")
 
         # Number of Photons after Photon Cuts
-        self.hEvent.fill1D("nPhotons_AfterJetCut_RECO", "nPhotons_AfterJetCut_RECO; N_{#gamma};", 15, -0.5, 14.5, len(self.GoodPhotons), self.weight)
+        self.hEvent.fill1D("nPhotons_AfterPhotonCut_RECO", "nPhotons_AfterPhotonCut_RECO; N_{#gamma};", 15, -0.5, 14.5, len(self.GoodPhotons), self.weight)
         # Number of Jets after Photon Cuts
-        self.hEvent.fill1D("nJet_AfterPhotonCut_RECO", "nJet_AfterPhotonCut_RECO; N_{j};", 15, -0.5, 14.5, len(self.Jets), self.weight)
+        self.hEvent.fill1D("nJet_AfterPhotonCut_RECO", "nJet_AfterPhotonCut_RECO; N_{j};", 15, -0.5, 14.5, len(self.TrueJets), self.weight)
 
         # -- JETS -- #
         for j in self.Jets:
@@ -357,6 +365,8 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
 
         # Number of Jets after Jet Cuts
         self.hEvent.fill1D("nJet_AfterJetCut_RECO", "nJet_AfterJetCut_RECO; N_{j};", 15, -0.5, 14.5, len(self.VCandJets), self.weight)
+        # Number of Photons after Photon Cuts
+        self.hEvent.fill1D("nPhotons_AfterJetCut_RECO", "nPhotons_AfterJetCut_RECO; N_{#gamma};", 15, -0.5, 14.5, len(self.GoodPhotons), self.weight)
 
         # Blinding on data if event in SR (TO EDIT)
         #if hasattr(self, 'isData') and self.isData and region == "SR":
@@ -428,6 +438,7 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
             #self.hEvent.fill1D(f"InvMass_VZgamma_{reg}_RECO", f"InvMass_VZgamma_{reg}_RECO;m_{{2l2j#gamma}} [GeV];Events", 150, 100., 1500., m_lljjgamma, self.weight)
 
             # --- PHOTON MVA-ID DISTRIBUTION ---
+            self.hEvent.fill1D(f"MVAid_LeadingPhoton_{reg}_RECO", f"MVAid_LeadingPhoton_{reg}_RECO;MVAid^{{#gamma}};Events", 41, -1.025, 1.025, mva_id, self.weight)
             if abs(leadingPhoton.eta) < 1.442:
                 self.hEvent.fill1D(f"MVAid_LeadingPhoton_Barrel_{reg}_RECO", f"MVAid_LeadingPhoton_Barrel_{reg}_RECO;MVAid^{{#gamma}};Events", 41, -1.025, 1.025, mva_id, self.weight)
             else:
@@ -576,7 +587,7 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
         return survivingPhotons, discardedPhotons, survivingJets, discardedJets
     '''
     # RECO
-    def getGoodPhotons(self, Photons, IdType="MVA_wp90"):
+    def getGoodPhotons(self, Photons, IdType):
         if IdType == "MVA_wp90":
             GoodPhotons = [ph for ph in Photons if (ph.mvaID_WP90)]
             BadPhotons = [ph for ph in Photons if not (ph.mvaID_WP90)]
