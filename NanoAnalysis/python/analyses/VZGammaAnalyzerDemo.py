@@ -306,7 +306,7 @@ class VZGammaAnalyzerDemo(EventAnalyzer, analysis_name="VZGammaAnalyzerDemo"):
 
         # Region Classification
         self.ZmassThreshold = 80.0      # (Loose: 80, Tight: 85)
-        self.IdPass, self.GoodPhotons, self.BadPhotons = self.getGoodPhotons(self.TruePhotons, "Loose")
+        self.IdPass, self.GoodPhotons, self.BadPhotons = self.getGoodPhotons(self.TruePhotons, "Medium")
 
         region = "None"
         leadingPhoton = None
